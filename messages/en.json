@@ -1,0 +1,69 @@
+{
+  "home": {
+    "title": "PayMasa",
+    "subtitle": "A clean SaaS foundation for QR and NFC table checks, restaurant operations, and future online payments.",
+    "adminCta": "Admin dashboard",
+    "tableCta": "Sample table screen"
+  },
+  "admin": {
+    "brand": "PayMasa",
+    "restaurant": "Demo Restaurant",
+    "nav": {
+      "dashboard": "Dashboard",
+      "tables": "Tables",
+      "menu": "Menu",
+      "orders": "Orders",
+      "payments": "Payments",
+      "settings": "Settings"
+    },
+    "status": "Ready architecture",
+    "pages": {
+      "dashboard": {
+        "title": "Dashboard",
+        "description": "Overview screen for table, order, and payment status across the restaurant.",
+        "stats": ["12 tables", "4 open orders", "0 payment integrations"],
+        "panels": ["Daily summary", "Open orders", "Recent activity"]
+      },
+      "tables": {
+        "title": "Tables",
+        "description": "Manage table records that will be linked to QR/NFC tags.",
+        "stats": ["AVAILABLE", "OCCUPIED", "NEEDS_CLEANING"],
+        "panels": ["Table list", "Table codes", "Status management"]
+      },
+      "menu": {
+        "title": "Menu",
+        "description": "Manage category and item structures per restaurant.",
+        "stats": ["Categories", "Items", "Prices"],
+        "panels": ["Menu categories", "Active items", "Item editing"]
+      },
+      "orders": {
+        "title": "Orders",
+        "description": "Track open, partially paid, or closed checks linked to tables.",
+        "stats": ["OPEN", "PARTIALLY_PAID", "PAID"],
+        "panels": ["Open checks", "Order items", "Closed checks"]
+      },
+      "payments": {
+        "title": "Payments",
+        "description": "Prepared for manual payment records now; online integrations come later.",
+        "stats": ["MANUAL", "IYZICO", "PAYTR"],
+        "panels": ["Payment records", "Successful payments", "Pending payments"]
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Placeholder for restaurant profile, members, and core SaaS settings.",
+        "stats": ["Restaurant", "Members", "Language"],
+        "panels": ["Restaurant details", "Team members", "App settings"]
+      }
+    }
+  },
+  "customer": {
+    "title": "Table check",
+    "table": "Table code",
+    "subtitle": "View your order. Online payment will be added in a later phase.",
+    "openOrder": "Open check",
+    "items": ["Filter coffee", "San Sebastian", "Water"],
+    "total": "Total",
+    "paymentNotice": "Payment integration is not active yet.",
+    "action": "Pay waiter"
+  }
+}

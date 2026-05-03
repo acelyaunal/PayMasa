@@ -1,0 +1,69 @@
+{
+  "home": {
+    "title": "PayMasa",
+    "subtitle": "QR ve NFC ile masa hesabı görüntüleme, restoran yönetimi ve ileride online ödeme altyapısı için sade SaaS iskeleti.",
+    "adminCta": "Admin paneli",
+    "tableCta": "Örnek masa ekranı"
+  },
+  "admin": {
+    "brand": "PayMasa",
+    "restaurant": "Demo Restoran",
+    "nav": {
+      "dashboard": "Panel",
+      "tables": "Masalar",
+      "menu": "Menü",
+      "orders": "Hesaplar",
+      "payments": "Ödemeler",
+      "settings": "Ayarlar"
+    },
+    "status": "Hazır mimari",
+    "pages": {
+      "dashboard": {
+        "title": "Yönetim paneli",
+        "description": "Restoranın güncel masa, hesap ve ödeme durumunu izlemek için ana ekran.",
+        "stats": ["12 masa", "4 açık hesap", "0 ödeme entegrasyonu"],
+        "panels": ["Günlük özet", "Açık hesaplar", "Son işlemler"]
+      },
+      "tables": {
+        "title": "Masalar",
+        "description": "QR/NFC etiketlerine bağlanacak masa kayıtlarını yönetin.",
+        "stats": ["AVAILABLE", "OCCUPIED", "NEEDS_CLEANING"],
+        "panels": ["Masa listesi", "Masa kodları", "Durum yönetimi"]
+      },
+      "menu": {
+        "title": "Menü",
+        "description": "Kategori ve ürün yapısını restoran bazlı düzenleyin.",
+        "stats": ["Kategoriler", "Ürünler", "Fiyatlar"],
+        "panels": ["Menü kategorileri", "Aktif ürünler", "Ürün düzenleme"]
+      },
+      "orders": {
+        "title": "Açık hesaplar",
+        "description": "Masalara bağlı açık, kısmi ödenmiş veya kapanmış hesapları takip edin.",
+        "stats": ["OPEN", "PARTIALLY_PAID", "PAID"],
+        "panels": ["Açık hesaplar", "Hesap kalemleri", "Kapanan hesaplar"]
+      },
+      "payments": {
+        "title": "Ödemeler",
+        "description": "Şimdilik manuel ödeme kayıtları için hazır alan; online entegrasyon sonra eklenecek.",
+        "stats": ["MANUAL", "IYZICO", "PAYTR"],
+        "panels": ["Ödeme kayıtları", "Başarılı işlemler", "Bekleyen işlemler"]
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "description": "Restoran profili, üyeler ve temel SaaS ayarları için placeholder ekran.",
+        "stats": ["Restoran", "Üyeler", "Dil"],
+        "panels": ["Restoran bilgileri", "Ekip üyeleri", "Uygulama ayarları"]
+      }
+    }
+  },
+  "customer": {
+    "title": "Masa hesabı",
+    "table": "Masa kodu",
+    "subtitle": "Siparişlerinizi görüntüleyin. Online ödeme sonraki aşamada eklenecek.",
+    "openOrder": "Açık hesap",
+    "items": ["Filtre kahve", "San Sebastian", "Su"],
+    "total": "Toplam",
+    "paymentNotice": "Ödeme entegrasyonu henüz aktif değil.",
+    "action": "Garsona öde"
+  }
+}
