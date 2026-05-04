@@ -1,16 +1,256 @@
-import { getTranslations } from "next-intl/server";
+import type { Prisma, TableStatus } from "@prisma/client";
+import Link from "next/link";
 
-import { AdminPlaceholderPage } from "@/components/admin/admin-placeholder-page";
+import { getDemoRestaurant } from "@/lib/demo-restaurant";
+import { prisma } from "@/lib/prisma";
 
-export default async function OrdersPage() {
-  const t = await getTranslations("admin.pages.orders");
+import { addItemToOrder, closeOrder, getOrCreateOpenOrder } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+type OrdersPageProps = {
+  params: Promise<{
+    locale: string;
+  }>;
+  searchParams: Promise<{
+    tableId?: string;
+  }>;
+};
+
+type OpenOrder = Awaited<ReturnType<typeof getOrCreateOpenOrder>>;
+
+type ActiveMenuItem = Prisma.MenuItemGetPayload<{
+  include: {
+    category: true;
+  };
+}>;
+
+const statusLabels: Record<TableStatus, string> = {
+  AVAILABLE: "Boş",
+  OCCUPIED: "Dolu",
+  NEEDS_CLEANING: "Temizlik",
+};
+
+function formatMoney(value: Prisma.Decimal | number | string) {
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+  }).format(Number(value));
+}
+
+function getOrderTotal(order: OpenOrder) {
+  if (!order) {
+    return 0;
+  }
+
+  return order.items.reduce((sum, item) => sum + Number(item.totalPrice), 0);
+}
+
+function ProductButton({
+  item,
+  locale,
+  tableId,
+}: {
+  item: ActiveMenuItem;
+  locale: string;
+  tableId?: string;
+}) {
+  return (
+    <form action={addItemToOrder}>
+      <input name="locale" type="hidden" value={locale} />
+      <input name="tableId" type="hidden" value={tableId ?? ""} />
+      <input name="menuItemId" type="hidden" value={item.id} />
+      <button
+        className="w-full rounded-lg border border-neutral-200 bg-white p-3 text-left shadow-sm transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={!tableId}
+        type="submit"
+      >
+        <span className="block text-sm font-semibold text-neutral-950">
+          {item.name}
+        </span>
+        <span className="mt-1 block text-xs text-neutral-500">
+          {item.category?.name ?? "Kategorisiz"}
+        </span>
+        <span className="mt-2 block text-sm font-medium text-neutral-900">
+          {formatMoney(item.price)}
+        </span>
+      </button>
+    </form>
+  );
+}
+
+export default async function OrdersPage({
+  params,
+  searchParams,
+}: OrdersPageProps) {
+  const { locale } = await params;
+  const { tableId } = await searchParams;
+  const restaurant = await getDemoRestaurant();
+  const [tables, menuItems] = await Promise.all([
+    prisma.table.findMany({
+      where: { restaurantId: restaurant.id },
+      orderBy: [{ createdAt: "asc" }],
+    }),
+    prisma.menuItem.findMany({
+      where: {
+        restaurantId: restaurant.id,
+        isActive: true,
+      },
+      include: { category: true },
+      orderBy: [{ name: "asc" }],
+    }),
+  ]);
+
+  const selectedTable = tableId
+    ? tables.find((table) => table.id === tableId)
+    : null;
+  const order = selectedTable ? await getOrCreateOpenOrder(selectedTable.id) : null;
+  const total = getOrderTotal(order);
 
   return (
-    <AdminPlaceholderPage
-      description={t("description")}
-      panels={t.raw("panels")}
-      stats={t.raw("stats")}
-      title={t("title")}
-    />
+    <div className="mx-auto max-w-7xl space-y-6">
+      <section className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
+          Açık hesaplar
+        </h1>
+        <p className="max-w-3xl text-sm leading-6 text-neutral-600">
+          Demo Cafe masalarından birini seçin, aktif menü ürünlerini açık hesaba
+          ekleyin.
+        </p>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[260px_1fr_320px]">
+        <aside className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+          <div className="border-b border-neutral-200 px-4 py-3">
+            <h2 className="text-base font-semibold text-neutral-950">
+              Masalar
+            </h2>
+          </div>
+          <div className="divide-y divide-neutral-100">
+            {tables.map((table) => {
+              const isSelected = table.id === selectedTable?.id;
+
+              return (
+                <Link
+                  className={`block px-4 py-3 transition-colors ${
+                    isSelected ? "bg-neutral-950 text-white" : "hover:bg-neutral-50"
+                  }`}
+                  href={`/${locale}/admin/orders?tableId=${table.id}`}
+                  key={table.id}
+                >
+                  <span className="block text-sm font-semibold">
+                    {table.name ?? "Adsız masa"}
+                  </span>
+                  <span
+                    className={`mt-1 block text-xs ${
+                      isSelected ? "text-neutral-300" : "text-neutral-500"
+                    }`}
+                  >
+                    {table.code} · {statusLabels[table.status]}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </aside>
+
+        <main className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-4 border-b border-neutral-200 px-4 py-3">
+            <div>
+              <h2 className="text-base font-semibold text-neutral-950">
+                {selectedTable ? selectedTable.name : "Masa seçin"}
+              </h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                {order ? `Order: ${order.id}` : "Açık hesap görüntülenecek"}
+              </p>
+            </div>
+            <span className="rounded-md bg-neutral-100 px-3 py-1 text-sm font-semibold text-neutral-900">
+              {formatMoney(total)}
+            </span>
+          </div>
+
+          {!selectedTable ? (
+            <div className="px-4 py-10 text-sm text-neutral-500">
+              Hesap oluşturmak için soldan bir masa seçin.
+            </div>
+          ) : !order || order.items.length === 0 ? (
+            <div className="px-4 py-10 text-sm text-neutral-500">
+              Bu masa için henüz ürün eklenmedi.
+            </div>
+          ) : (
+            <div className="divide-y divide-neutral-100">
+              {order.items.map((item) => (
+                <div
+                  className="grid gap-2 px-4 py-4 sm:grid-cols-[1fr_72px_110px_110px] sm:items-center"
+                  key={item.id}
+                >
+                  <div>
+                    <p className="font-medium text-neutral-950">{item.name}</p>
+                  </div>
+                  <p className="text-sm text-neutral-700">x {item.quantity}</p>
+                  <p className="text-sm text-neutral-700">
+                    {formatMoney(item.unitPrice)}
+                  </p>
+                  <p className="text-sm font-semibold text-neutral-950 sm:text-right">
+                    {formatMoney(item.totalPrice)}
+                  </p>
+                </div>
+              ))}
+              <div className="flex items-center justify-between px-4 py-4">
+                <p className="text-sm font-medium text-neutral-500">
+                  Genel toplam
+                </p>
+                <p className="text-xl font-semibold text-neutral-950">
+                  {formatMoney(total)}
+                </p>
+              </div>
+              <form
+                action={closeOrder}
+                className="border-t border-neutral-200 px-4 py-4"
+              >
+                <input name="locale" type="hidden" value={locale} />
+                <input name="orderId" type="hidden" value={order.id} />
+                <input name="tableId" type="hidden" value={selectedTable.id} />
+                <input
+                  name="tableCode"
+                  type="hidden"
+                  value={selectedTable.code}
+                />
+                <button
+                  className="h-10 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100"
+                  type="submit"
+                >
+                  Hesabı kapat
+                </button>
+              </form>
+            </div>
+          )}
+        </main>
+
+        <aside className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+          <div className="border-b border-neutral-200 px-4 py-3">
+            <h2 className="text-base font-semibold text-neutral-950">
+              Aktif ürünler
+            </h2>
+          </div>
+          {menuItems.length === 0 ? (
+            <div className="px-4 py-8 text-sm text-neutral-500">
+              Aktif ürün yok.
+            </div>
+          ) : (
+            <div className="grid gap-2 p-3">
+              {menuItems.map((item) => (
+                <ProductButton
+                  item={item}
+                  key={item.id}
+                  locale={locale}
+                  tableId={selectedTable?.id}
+                />
+              ))}
+            </div>
+          )}
+        </aside>
+      </section>
+    </div>
   );
 }

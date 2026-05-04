@@ -9,7 +9,7 @@ PayMasa, kafe ve restoran müşterilerinin masadaki QR veya NFC etiketi okutarak
 - Tailwind CSS
 - next-intl ile TR/EN dil desteği
 - Prisma ORM
-- PostgreSQL
+- SQLite lokal geliştirme veritabanı
 - Clerk Auth için hazır mimari
 - Vercel uyumlu yapı
 
@@ -19,6 +19,8 @@ PayMasa, kafe ve restoran müşterilerinin masadaki QR veya NFC etiketi okutarak
 npm install
 cp .env.example .env
 npm run prisma:generate
+npm run prisma:migrate
+npm run seed
 npm run dev
 ```
 
@@ -35,12 +37,21 @@ Uygulama varsayılan olarak `http://localhost:3000/tr` adresine yönlenir.
 - `/tr/table/A1`
 - `/en/table/A1`
 
-## Veritabanı
+## Lokal Veritabanı
 
-Prisma şeması `prisma/schema.prisma` içindedir. İlk yerel migration için PostgreSQL bağlantısını `.env` dosyasındaki `DATABASE_URL` ile ayarladıktan sonra:
+Lokal geliştirme ortamında SQLite kullanılır. `.env` dosyasında şu değer olmalıdır:
 
 ```bash
-npm run prisma:migrate
+DATABASE_URL="file:./dev.db"
+```
+
+Prisma şeması `prisma/schema.prisma` içindedir. İlk migration ve Prisma Studio için:
+
+```bash
+npx prisma generate
+npx prisma migrate dev --name init
+npm run seed
+npx prisma studio
 ```
 
 ## Notlar

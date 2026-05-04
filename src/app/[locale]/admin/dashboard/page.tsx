@@ -1,16 +1,73 @@
-import { getTranslations } from "next-intl/server";
+import { OrderStatus, TableStatus } from "@prisma/client";
 
-import { AdminPlaceholderPage } from "@/components/admin/admin-placeholder-page";
+import { getDemoRestaurant } from "@/lib/demo-restaurant";
+import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const t = await getTranslations("admin.pages.dashboard");
+  const restaurant = await getDemoRestaurant();
+  const [totalTables, occupiedTables, availableTables, openPaymentOrders] =
+    await Promise.all([
+      prisma.table.count({
+        where: { restaurantId: restaurant.id },
+      }),
+      prisma.table.count({
+        where: {
+          restaurantId: restaurant.id,
+          status: TableStatus.OCCUPIED,
+        },
+      }),
+      prisma.table.count({
+        where: {
+          restaurantId: restaurant.id,
+          status: TableStatus.AVAILABLE,
+        },
+      }),
+      prisma.order.count({
+        where: {
+          restaurantId: restaurant.id,
+          status: {
+            in: [OrderStatus.OPEN, OrderStatus.PARTIALLY_PAID],
+          },
+        },
+      }),
+    ]);
+
+  const metrics = [
+    { label: "Toplam masa", value: totalTables },
+    { label: "Dolu masa", value: occupiedTables },
+    { label: "Boş masa", value: availableTables },
+    { label: "Ödeme bekleyen açık sipariş", value: openPaymentOrders },
+  ];
 
   return (
-    <AdminPlaceholderPage
-      description={t("description")}
-      panels={t.raw("panels")}
-      stats={t.raw("stats")}
-      title={t("title")}
-    />
+    <div className="mx-auto max-w-6xl space-y-6">
+      <section className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
+          Yönetim paneli
+        </h1>
+        <p className="max-w-3xl text-sm leading-6 text-neutral-600">
+          Demo Cafe için masa ve açık hesap durumunu gösteren ilk operasyon
+          özeti.
+        </p>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {metrics.map((metric) => (
+          <div
+            className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm"
+            key={metric.label}
+          >
+            <p className="text-sm font-medium text-neutral-500">
+              {metric.label}
+            </p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-neutral-950">
+              {metric.value}
+            </p>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 }
