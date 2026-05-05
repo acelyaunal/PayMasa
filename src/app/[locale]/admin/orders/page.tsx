@@ -1,10 +1,10 @@
-import type { Prisma, TableStatus } from "@prisma/client";
+import { OrderStatus, type Prisma, type TableStatus } from "@prisma/client";
 import Link from "next/link";
 
 import { getDemoRestaurant } from "@/lib/demo-restaurant";
 import { prisma } from "@/lib/prisma";
 
-import { addItemToOrder, closeOrder, getOrCreateOpenOrder } from "./actions";
+import { addItemToOrder, closeOrder } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,11 @@ type OrdersPageProps = {
   }>;
 };
 
-type OpenOrder = Awaited<ReturnType<typeof getOrCreateOpenOrder>>;
+type OpenOrder = Prisma.OrderGetPayload<{
+  include: {
+    items: true;
+  };
+}> | null;
 
 type ActiveMenuItem = Prisma.MenuItemGetPayload<{
   include: {
@@ -79,6 +83,33 @@ function ProductButton({
   );
 }
 
+function CloseOrderForm({
+  locale,
+  orderId,
+  tableCode,
+  tableId,
+}: {
+  locale: string;
+  orderId: string;
+  tableCode: string;
+  tableId: string;
+}) {
+  return (
+    <form action={closeOrder} className="border-t border-neutral-200 px-4 py-4">
+      <input name="locale" type="hidden" value={locale} />
+      <input name="orderId" type="hidden" value={orderId} />
+      <input name="tableId" type="hidden" value={tableId} />
+      <input name="tableCode" type="hidden" value={tableCode} />
+      <button
+        className="h-10 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100"
+        type="submit"
+      >
+        Hesabı kapat
+      </button>
+    </form>
+  );
+}
+
 export default async function OrdersPage({
   params,
   searchParams,
@@ -104,7 +135,23 @@ export default async function OrdersPage({
   const selectedTable = tableId
     ? tables.find((table) => table.id === tableId)
     : null;
-  const order = selectedTable ? await getOrCreateOpenOrder(selectedTable.id) : null;
+  const order = selectedTable
+    ? await prisma.order.findFirst({
+        where: {
+          restaurantId: restaurant.id,
+          tableId: selectedTable.id,
+          status: {
+            in: [OrderStatus.OPEN, OrderStatus.PARTIALLY_PAID],
+          },
+        },
+        include: {
+          items: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      })
+    : null;
   const total = getOrderTotal(order);
 
   return (
@@ -173,9 +220,21 @@ export default async function OrdersPage({
             <div className="px-4 py-10 text-sm text-neutral-500">
               Hesap oluşturmak için soldan bir masa seçin.
             </div>
-          ) : !order || order.items.length === 0 ? (
+          ) : !order ? (
             <div className="px-4 py-10 text-sm text-neutral-500">
-              Bu masa için henüz ürün eklenmedi.
+              Bu masa için açık hesap yok. Ürün ekleyince hesap açılır.
+            </div>
+          ) : order.items.length === 0 ? (
+            <div>
+              <div className="px-4 py-10 text-sm text-neutral-500">
+                Bu masa için henüz ürün eklenmedi.
+              </div>
+              <CloseOrderForm
+                locale={locale}
+                orderId={order.id}
+                tableCode={selectedTable.code}
+                tableId={selectedTable.id}
+              />
             </div>
           ) : (
             <div className="divide-y divide-neutral-100">
@@ -204,25 +263,12 @@ export default async function OrdersPage({
                   {formatMoney(total)}
                 </p>
               </div>
-              <form
-                action={closeOrder}
-                className="border-t border-neutral-200 px-4 py-4"
-              >
-                <input name="locale" type="hidden" value={locale} />
-                <input name="orderId" type="hidden" value={order.id} />
-                <input name="tableId" type="hidden" value={selectedTable.id} />
-                <input
-                  name="tableCode"
-                  type="hidden"
-                  value={selectedTable.code}
-                />
-                <button
-                  className="h-10 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100"
-                  type="submit"
-                >
-                  Hesabı kapat
-                </button>
-              </form>
+              <CloseOrderForm
+                locale={locale}
+                orderId={order.id}
+                tableCode={selectedTable.code}
+                tableId={selectedTable.id}
+              />
             </div>
           )}
         </main>
