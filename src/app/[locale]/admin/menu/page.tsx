@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { getDemoRestaurant } from "@/lib/demo-restaurant";
+import { getDictionary } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 
 import {
@@ -32,6 +33,7 @@ function formatPrice(price: MenuItemWithCategory["price"]) {
 
 export default async function MenuPage({ params }: MenuPageProps) {
   const { locale } = await params;
+  const dict = getDictionary(locale);
   const restaurant = await getDemoRestaurant();
   const [categories, items] = await Promise.all([
     prisma.menuCategory.findMany({
@@ -49,10 +51,10 @@ export default async function MenuPage({ params }: MenuPageProps) {
     <div className="mx-auto max-w-6xl space-y-6">
       <section className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          Menü
+          {dict.menu}
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-neutral-600">
-          Demo Cafe için menü kategorileri ve ürünleri yönetin.
+          {dict.menuDesc}
         </p>
       </section>
 
@@ -60,12 +62,12 @@ export default async function MenuPage({ params }: MenuPageProps) {
         <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-200 px-4 py-3">
             <h2 className="text-base font-semibold text-neutral-950">
-              Kategoriler
+              {dict.categories}
             </h2>
           </div>
           {categories.length === 0 ? (
             <div className="px-4 py-8 text-sm text-neutral-500">
-              Henüz kategori yok.
+              {dict.emptyCategories}
             </div>
           ) : (
             <div className="divide-y divide-neutral-100">
@@ -79,7 +81,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
                       {category.name}
                     </p>
                     <p className="mt-1 text-xs text-neutral-500">
-                      {category.isActive ? "Aktif" : "Pasif"}
+                      {category.isActive ? dict.active : dict.passive}
                     </p>
                   </div>
                 </div>
@@ -94,13 +96,13 @@ export default async function MenuPage({ params }: MenuPageProps) {
         >
           <input name="locale" type="hidden" value={locale} />
           <h2 className="text-base font-semibold text-neutral-950">
-            Yeni kategori
+            {dict.newCategory}
           </h2>
           <label
             className="mt-4 block text-sm font-medium text-neutral-700"
             htmlFor="category-name"
           >
-            Kategori adı
+            {dict.categoryName}
           </label>
           <input
             className="mt-2 h-10 w-full rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-400"
@@ -113,7 +115,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
             className="mt-4 h-10 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white"
             type="submit"
           >
-            Kategori ekle
+            {dict.addCategory}
           </button>
         </form>
       </section>
@@ -122,13 +124,13 @@ export default async function MenuPage({ params }: MenuPageProps) {
         <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-200 px-4 py-3">
             <h2 className="text-base font-semibold text-neutral-950">
-              Ürünler
+              {dict.products}
             </h2>
           </div>
 
           {items.length === 0 ? (
             <div className="px-4 py-8 text-sm text-neutral-500">
-              Henüz ürün yok.
+              {dict.emptyItems}
             </div>
           ) : (
             <div className="divide-y divide-neutral-100">
@@ -140,7 +142,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
                   <div>
                     <p className="font-medium text-neutral-950">{item.name}</p>
                     <p className="mt-1 text-sm text-neutral-500">
-                      {item.category?.name ?? "Kategorisiz"}
+                      {item.category?.name ?? dict.uncategorized}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-neutral-900">
@@ -153,7 +155,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
                         : "border-neutral-200 bg-neutral-100 text-neutral-600"
                     }`}
                   >
-                    {item.isActive ? "Aktif" : "Pasif"}
+                    {item.isActive ? dict.active : dict.passive}
                   </span>
                   <form action={toggleMenuItemStatus}>
                     <input name="locale" type="hidden" value={locale} />
@@ -165,7 +167,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
                     />
                     <button
                       aria-label={
-                        item.isActive ? "Ürünü pasif yap" : "Ürünü aktif yap"
+                        item.isActive ? dict.makePassive : dict.makeActive
                       }
                       className={`relative h-7 w-12 rounded-full border transition-colors ${
                         item.isActive
@@ -193,14 +195,14 @@ export default async function MenuPage({ params }: MenuPageProps) {
         >
           <input name="locale" type="hidden" value={locale} />
           <h2 className="text-base font-semibold text-neutral-950">
-            Yeni ürün
+            {dict.newItem}
           </h2>
 
           <label
             className="mt-4 block text-sm font-medium text-neutral-700"
             htmlFor="item-name"
           >
-            Ürün adı
+            {dict.itemName}
           </label>
           <input
             className="mt-2 h-10 w-full rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-400"
@@ -214,7 +216,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
             className="mt-4 block text-sm font-medium text-neutral-700"
             htmlFor="item-price"
           >
-            Fiyat
+            {dict.price}
           </label>
           <input
             className="mt-2 h-10 w-full rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-400"
@@ -230,7 +232,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
             className="mt-4 block text-sm font-medium text-neutral-700"
             htmlFor="item-category"
           >
-            Kategori
+            {dict.category}
           </label>
           <select
             className="mt-2 h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-400"
@@ -239,7 +241,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
             name="categoryId"
             required
           >
-            <option value="">Kategori seç</option>
+            <option value="">{dict.chooseCategory}</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -254,7 +256,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
               name="isActive"
               type="checkbox"
             />
-            Aktif
+            {dict.active}
           </label>
 
           <button
@@ -262,7 +264,7 @@ export default async function MenuPage({ params }: MenuPageProps) {
             disabled={categories.length === 0}
             type="submit"
           >
-            Ürün ekle
+            {dict.addItem}
           </button>
         </form>
       </section>

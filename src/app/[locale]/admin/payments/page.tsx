@@ -1,16 +1,26 @@
-import { getTranslations } from "next-intl/server";
-
 import { AdminPlaceholderPage } from "@/components/admin/admin-placeholder-page";
+import { getDictionary } from "@/lib/i18n";
 
-export default async function PaymentsPage() {
-  const t = await getTranslations("admin.pages.payments");
+type PaymentsPageProps = {
+  params: Promise<{
+    locale: string;
+  }>;
+};
+
+export default async function PaymentsPage({ params }: PaymentsPageProps) {
+  const { locale } = await params;
+  const dict = getDictionary(locale);
 
   return (
     <AdminPlaceholderPage
-      description={t("description")}
-      panels={t.raw("panels")}
-      stats={t.raw("stats")}
-      title={t("title")}
+      description={dict.paymentsDesc}
+      panels={[
+        dict.paymentRecords,
+        dict.successfulTransactions,
+        dict.pendingTransactions,
+      ]}
+      stats={["MANUAL", "IYZICO", "PAYTR"]}
+      title={dict.payments}
     />
   );
 }

@@ -1,16 +1,22 @@
-import { getTranslations } from "next-intl/server";
-
 import { AdminPlaceholderPage } from "@/components/admin/admin-placeholder-page";
+import { getDictionary } from "@/lib/i18n";
 
-export default async function SettingsPage() {
-  const t = await getTranslations("admin.pages.settings");
+type SettingsPageProps = {
+  params: Promise<{
+    locale: string;
+  }>;
+};
+
+export default async function SettingsPage({ params }: SettingsPageProps) {
+  const { locale } = await params;
+  const dict = getDictionary(locale);
 
   return (
     <AdminPlaceholderPage
-      description={t("description")}
-      panels={t.raw("panels")}
-      stats={t.raw("stats")}
-      title={t("title")}
+      description={dict.settingsDesc}
+      panels={[dict.restaurantInfo, dict.teamMembers, dict.applicationSettings]}
+      stats={[dict.restaurant, dict.members, dict.language]}
+      title={dict.settings}
     />
   );
 }

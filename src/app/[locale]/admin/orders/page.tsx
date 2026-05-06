@@ -2,6 +2,7 @@ import { OrderStatus, type Prisma, type TableStatus } from "@prisma/client";
 import Link from "next/link";
 
 import { getDemoRestaurant } from "@/lib/demo-restaurant";
+import { getDictionary } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 
 import { addItemToOrder, closeOrder } from "./actions";
@@ -29,12 +30,6 @@ type ActiveMenuItem = Prisma.MenuItemGetPayload<{
   };
 }>;
 
-const statusLabels: Record<TableStatus, string> = {
-  AVAILABLE: "Boş",
-  OCCUPIED: "Dolu",
-  NEEDS_CLEANING: "Temizlik",
-};
-
 function formatMoney(value: Prisma.Decimal | number | string) {
   return new Intl.NumberFormat("tr-TR", {
     style: "currency",
@@ -52,10 +47,14 @@ function getOrderTotal(order: OpenOrder) {
 
 function ProductButton({
   item,
+  labels,
   locale,
   tableId,
 }: {
   item: ActiveMenuItem;
+  labels: {
+    uncategorized: string;
+  };
   locale: string;
   tableId?: string;
 }) {
@@ -73,7 +72,7 @@ function ProductButton({
           {item.name}
         </span>
         <span className="mt-1 block text-xs text-neutral-500">
-          {item.category?.name ?? "Kategorisiz"}
+          {item.category?.name ?? labels.uncategorized}
         </span>
         <span className="mt-2 block text-sm font-medium text-neutral-900">
           {formatMoney(item.price)}
@@ -85,11 +84,13 @@ function ProductButton({
 
 function CloseOrderForm({
   locale,
+  label,
   orderId,
   tableCode,
   tableId,
 }: {
   locale: string;
+  label: string;
   orderId: string;
   tableCode: string;
   tableId: string;
@@ -104,7 +105,7 @@ function CloseOrderForm({
         className="h-10 rounded-md border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100"
         type="submit"
       >
-        Hesabı kapat
+        {label}
       </button>
     </form>
   );
@@ -115,6 +116,12 @@ export default async function OrdersPage({
   searchParams,
 }: OrdersPageProps) {
   const { locale } = await params;
+  const dict = getDictionary(locale);
+  const statusLabels: Record<TableStatus, string> = {
+    AVAILABLE: dict.available,
+    OCCUPIED: dict.occupied,
+    NEEDS_CLEANING: dict.needsCleaning,
+  };
   const { tableId } = await searchParams;
   const restaurant = await getDemoRestaurant();
   const [tables, menuItems] = await Promise.all([
@@ -158,11 +165,10 @@ export default async function OrdersPage({
     <div className="mx-auto max-w-7xl space-y-6">
       <section className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          Açık hesaplar
+          {dict.openAccount}
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-neutral-600">
-          Demo Cafe masalarından birini seçin, aktif menü ürünlerini açık hesaba
-          ekleyin.
+          {dict.openAccountDesc}
         </p>
       </section>
 
@@ -170,7 +176,7 @@ export default async function OrdersPage({
         <aside className="rounded-lg border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-200 px-4 py-3">
             <h2 className="text-base font-semibold text-neutral-950">
-              Masalar
+              {dict.tables}
             </h2>
           </div>
           <div className="divide-y divide-neutral-100">
@@ -186,7 +192,7 @@ export default async function OrdersPage({
                   key={table.id}
                 >
                   <span className="block text-sm font-semibold">
-                    {table.name ?? "Adsız masa"}
+                    {table.name ?? dict.unnamedTable}
                   </span>
                   <span
                     className={`mt-1 block text-xs ${
@@ -205,10 +211,10 @@ export default async function OrdersPage({
           <div className="flex items-center justify-between gap-4 border-b border-neutral-200 px-4 py-3">
             <div>
               <h2 className="text-base font-semibold text-neutral-950">
-                {selectedTable ? selectedTable.name : "Masa seçin"}
+                {selectedTable ? selectedTable.name : dict.selectTable}
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
-                {order ? `Order: ${order.id}` : "Açık hesap görüntülenecek"}
+                {order ? `Order: ${order.id}` : dict.openOrderPreview}
               </p>
             </div>
             <span className="rounded-md bg-neutral-100 px-3 py-1 text-sm font-semibold text-neutral-900">
@@ -218,19 +224,20 @@ export default async function OrdersPage({
 
           {!selectedTable ? (
             <div className="px-4 py-10 text-sm text-neutral-500">
-              Hesap oluşturmak için soldan bir masa seçin.
+              {dict.selectTableDesc}
             </div>
           ) : !order ? (
             <div className="px-4 py-10 text-sm text-neutral-500">
-              Bu masa için açık hesap yok. Ürün ekleyince hesap açılır.
+              {dict.noOpenOrder}
             </div>
           ) : order.items.length === 0 ? (
             <div>
               <div className="px-4 py-10 text-sm text-neutral-500">
-                Bu masa için henüz ürün eklenmedi.
+                {dict.emptyOrder}
               </div>
               <CloseOrderForm
                 locale={locale}
+                label={dict.closeOrder}
                 orderId={order.id}
                 tableCode={selectedTable.code}
                 tableId={selectedTable.id}
@@ -257,7 +264,7 @@ export default async function OrdersPage({
               ))}
               <div className="flex items-center justify-between px-4 py-4">
                 <p className="text-sm font-medium text-neutral-500">
-                  Genel toplam
+                  {dict.generalTotal}
                 </p>
                 <p className="text-xl font-semibold text-neutral-950">
                   {formatMoney(total)}
@@ -265,6 +272,7 @@ export default async function OrdersPage({
               </div>
               <CloseOrderForm
                 locale={locale}
+                label={dict.closeOrder}
                 orderId={order.id}
                 tableCode={selectedTable.code}
                 tableId={selectedTable.id}
@@ -276,12 +284,12 @@ export default async function OrdersPage({
         <aside className="rounded-lg border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-200 px-4 py-3">
             <h2 className="text-base font-semibold text-neutral-950">
-              Aktif ürünler
+              {dict.activeItems}
             </h2>
           </div>
           {menuItems.length === 0 ? (
             <div className="px-4 py-8 text-sm text-neutral-500">
-              Aktif ürün yok.
+              {dict.noActiveItems}
             </div>
           ) : (
             <div className="grid gap-2 p-3">
@@ -289,6 +297,7 @@ export default async function OrdersPage({
                 <ProductButton
                   item={item}
                   key={item.id}
+                  labels={{ uncategorized: dict.uncategorized }}
                   locale={locale}
                   tableId={selectedTable?.id}
                 />

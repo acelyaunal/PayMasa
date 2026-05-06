@@ -1,4 +1,13 @@
 type TableScreenProps = {
+  labels: {
+    emptyAccount: string;
+    emptyAccountDesc: string;
+    generalTotal: string;
+    notFoundTable: string;
+    notFoundTableDesc: string;
+    tableAccount: string;
+    tableCode: string;
+  };
   restaurantName?: string;
   tableName?: string | null;
   tableCode?: string;
@@ -29,6 +38,7 @@ export function TableScreen({
   tableCode,
   order,
   state,
+  labels,
 }: TableScreenProps) {
   if (state === "not-found") {
     return (
@@ -37,17 +47,18 @@ export function TableScreen({
           <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-6 text-center">
             <p className="text-sm font-medium text-neutral-500">PayMasa</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-              Masa bulunamadı
+              {labels.notFoundTable}
             </h1>
             <p className="mt-4 text-sm leading-6 text-neutral-600">
-              QR veya NFC etiketi geçersiz olabilir. Lütfen işletme ekibiyle
-              iletişime geçin.
+              {labels.notFoundTableDesc}
             </p>
           </div>
         </section>
       </main>
     );
   }
+
+  const hasItems = Boolean(order && order.items.length > 0);
 
   return (
     <main className="min-h-screen bg-white text-neutral-950">
@@ -60,28 +71,28 @@ export function TableScreen({
             {tableName ?? tableCode}
           </h1>
           <p className="mt-2 text-sm font-medium text-neutral-500">
-            Masa kodu: {tableCode}
+            {labels.tableCode}: {tableCode}
           </p>
         </header>
 
         <section className="mt-6 flex-1">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Masa hesabı</h2>
-            {order ? (
+            <h2 className="text-xl font-semibold">{labels.tableAccount}</h2>
+            {hasItems && order ? (
               <span className="rounded-md bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
                 {order.status}
               </span>
             ) : null}
           </div>
 
-          {state === "no-order" || !order ? (
+          {!hasItems ? (
             <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
-              <p className="text-lg font-semibold">Henüz hesap açılmamış</p>
+              <p className="text-lg font-semibold">{labels.emptyAccount}</p>
               <p className="mt-2 text-sm leading-6 text-neutral-600">
-                Bu masa için açık hesap bulunmuyor.
+                {labels.emptyAccountDesc}
               </p>
             </div>
-          ) : (
+          ) : order ? (
             <div className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
               {order.items.map((item) => (
                 <div className="p-4" key={item.id}>
@@ -99,17 +110,21 @@ export function TableScreen({
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </section>
 
-        <footer className="sticky bottom-0 -mx-5 border-t border-neutral-200 bg-white px-5 py-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-neutral-500">Genel toplam</p>
-            <p className="text-3xl font-semibold tracking-tight">
-              {formatMoney(order?.totalAmount ?? "0")}
-            </p>
-          </div>
-        </footer>
+        {hasItems && order ? (
+          <footer className="sticky bottom-0 -mx-5 border-t border-neutral-200 bg-white px-5 py-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-neutral-500">
+                {labels.generalTotal}
+              </p>
+              <p className="text-3xl font-semibold tracking-tight">
+                {formatMoney(order.totalAmount)}
+              </p>
+            </div>
+          </footer>
+        ) : null}
       </section>
     </main>
   );

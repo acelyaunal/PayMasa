@@ -1,7 +1,6 @@
-import { getTranslations } from "next-intl/server";
-
 import { AdminShell } from "@/components/admin/admin-shell";
 import type { Locale } from "@/i18n/routing";
+import { getDictionary } from "@/lib/i18n";
 
 type AdminLayoutProps = {
   children: React.ReactNode;
@@ -15,21 +14,21 @@ export default async function AdminLayout({
   params,
 }: AdminLayoutProps) {
   const { locale } = await params;
-  const t = await getTranslations("admin");
+  const dict = getDictionary(locale);
 
   return (
     <AdminShell
       labels={{
-        brand: t("brand"),
-        restaurant: t("restaurant"),
-        status: t("status"),
+        brand: "PayMasa",
+        restaurant: "Demo Cafe",
+        status: dict.readyArchitecture,
         nav: {
-          dashboard: t("nav.dashboard"),
-          tables: t("nav.tables"),
-          menu: t("nav.menu"),
-          orders: t("nav.orders"),
-          payments: t("nav.payments"),
-          settings: t("nav.settings"),
+          dashboard: dict.dashboard,
+          tables: dict.tables,
+          menu: dict.menu,
+          orders: dict.openAccount,
+          payments: dict.payments,
+          settings: dict.settings,
         },
       }}
       locale={locale as Locale}

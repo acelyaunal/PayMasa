@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 
 type TableCustomerLinkProps = {
+  labels: {
+    copied: string;
+    copy: string;
+  };
   path: string;
 };
 
-export function TableCustomerLink({ path }: TableCustomerLinkProps) {
+export function TableCustomerLink({ labels, path }: TableCustomerLinkProps) {
   const [copied, setCopied] = useState(false);
   const linkRef = useRef<HTMLElement>(null);
 
@@ -38,11 +42,11 @@ export function TableCustomerLink({ path }: TableCustomerLinkProps) {
           onClick={copyUrl}
           type="button"
         >
-          Kopyala
+          {labels.copy}
         </button>
         {copied ? (
           <span className="text-xs font-medium text-emerald-700">
-            Kopyalandı
+            {labels.copied}
           </span>
         ) : null}
       </div>

@@ -4,11 +4,17 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 
 type TableQrProps = {
+  labels: {
+    close: string;
+    qrShow: string;
+    qrTitle: string;
+    unnamedTable: string;
+  };
   tableName?: string;
   url: string;
 };
 
-export function TableQr({ tableName, url }: TableQrProps) {
+export function TableQr({ labels, tableName, url }: TableQrProps) {
   const [isOpen, setIsOpen] = useState(false);
   const linkRef = useRef<HTMLElement>(null);
   const fullUrl =
@@ -27,7 +33,7 @@ export function TableQr({ tableName, url }: TableQrProps) {
         onClick={() => setIsOpen(true)}
         type="button"
       >
-        QR Göster
+        {labels.qrShow}
       </button>
 
       {isOpen ? (
@@ -35,9 +41,11 @@ export function TableQr({ tableName, url }: TableQrProps) {
           <div className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-neutral-500">Masa QR</p>
+                <p className="text-sm font-medium text-neutral-500">
+                  {labels.qrTitle}
+                </p>
                 <h2 className="mt-1 text-xl font-semibold text-neutral-950">
-                  {tableName ?? "Adsız masa"}
+                  {tableName ?? labels.unnamedTable}
                 </h2>
               </div>
               <button
@@ -45,7 +53,7 @@ export function TableQr({ tableName, url }: TableQrProps) {
                 onClick={() => setIsOpen(false)}
                 type="button"
               >
-                Kapat
+                {labels.close}
               </button>
             </div>
 

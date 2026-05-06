@@ -1,6 +1,7 @@
 import { OrderStatus } from "@prisma/client";
 
 import { TableScreen } from "@/components/customer/table-screen";
+import { getDictionary } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 
 type TablePageProps = {
@@ -13,7 +14,8 @@ type TablePageProps = {
 export const dynamic = "force-dynamic";
 
 export default async function TablePage({ params }: TablePageProps) {
-  const { tableCode } = await params;
+  const { locale, tableCode } = await params;
+  const dict = getDictionary(locale);
   const table = await prisma.table.findFirst({
     where: { code: tableCode },
     include: {
@@ -22,7 +24,21 @@ export default async function TablePage({ params }: TablePageProps) {
   });
 
   if (!table) {
-    return <TableScreen order={null} state="not-found" />;
+    return (
+      <TableScreen
+        labels={{
+          emptyAccount: dict.emptyAccount,
+          emptyAccountDesc: dict.emptyAccountDesc,
+          generalTotal: dict.generalTotal,
+          notFoundTable: dict.notFoundTable,
+          notFoundTableDesc: dict.notFoundTableDesc,
+          tableAccount: dict.tableAccount,
+          tableCode: dict.tableCode,
+        }}
+        order={null}
+        state="not-found"
+      />
+    );
   }
 
   const order = await prisma.order.findFirst({
@@ -43,6 +59,15 @@ export default async function TablePage({ params }: TablePageProps) {
 
   return (
     <TableScreen
+      labels={{
+        emptyAccount: dict.emptyAccount,
+        emptyAccountDesc: dict.emptyAccountDesc,
+        generalTotal: dict.generalTotal,
+        notFoundTable: dict.notFoundTable,
+        notFoundTableDesc: dict.notFoundTableDesc,
+        tableAccount: dict.tableAccount,
+        tableCode: dict.tableCode,
+      }}
       order={
         order
           ? {
