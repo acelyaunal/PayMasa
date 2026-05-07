@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 type AdminShellProps = {
   children: React.ReactNode;
+  headerAction?: React.ReactNode;
   locale: Locale;
   labels: {
     brand: string;
@@ -23,7 +24,12 @@ const navItems = [
   ["settings", "/admin/settings"],
 ] as const;
 
-export function AdminShell({ children, locale, labels }: AdminShellProps) {
+export function AdminShell({
+  children,
+  headerAction,
+  locale,
+  labels,
+}: AdminShellProps) {
   return (
     <div className="min-h-screen bg-neutral-100 text-neutral-950">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-neutral-200 bg-white px-5 py-6 lg:block">
@@ -55,9 +61,12 @@ export function AdminShell({ children, locale, labels }: AdminShellProps) {
                 {labels.restaurant}
               </p>
             </div>
-            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              {labels.status}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                {labels.status}
+              </span>
+              {headerAction}
+            </div>
           </div>
           <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {navItems.map(([key, href]) => (

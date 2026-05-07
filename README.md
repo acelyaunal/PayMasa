@@ -54,6 +54,14 @@ npm run seed
 npx prisma studio
 ```
 
+Demo ortamını temizleyip baştan oluşturmak için:
+
+```bash
+npm run seed
+```
+
+Bu komut Demo Cafe için masaları, menü kategorisini ve örnek ürünleri sıfırdan oluşturur; açık hesap bırakmaz.
+
 ## Notlar
 
 - Gerçek ödeme entegrasyonu henüz eklenmedi.

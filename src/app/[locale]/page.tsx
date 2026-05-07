@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
-import type { Locale } from "@/i18n/routing";
 
 type HomePageProps = {
   params: Promise<{
@@ -19,7 +18,7 @@ export default async function LocaleHomePage({ params }: HomePageProps) {
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-5xl flex-col">
         <header className="flex items-center justify-between">
           <p className="text-lg font-semibold">PayMasa</p>
-          <LocaleSwitcher locale={locale as Locale} />
+          <LocaleSwitcher />
         </header>
 
         <section className="flex flex-1 flex-col justify-center py-14">

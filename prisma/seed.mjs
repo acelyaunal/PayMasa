@@ -12,30 +12,76 @@ async function main() {
     },
   });
 
+  await prisma.payment.deleteMany({
+    where: { restaurantId: restaurant.id },
+  });
+
+  await prisma.orderItem.deleteMany({
+    where: {
+      order: {
+        restaurantId: restaurant.id,
+      },
+    },
+  });
+
+  await prisma.order.deleteMany({
+    where: { restaurantId: restaurant.id },
+  });
+
+  await prisma.menuItem.deleteMany({
+    where: { restaurantId: restaurant.id },
+  });
+
+  await prisma.menuCategory.deleteMany({
+    where: { restaurantId: restaurant.id },
+  });
+
+  await prisma.table.deleteMany({
+    where: { restaurantId: restaurant.id },
+  });
+
   const tables = Array.from({ length: 5 }, (_, index) => ({
     code: `DEMO-T${index + 1}`,
     name: `Masa ${index + 1}`,
   }));
 
   for (const table of tables) {
-    await prisma.table.upsert({
-      where: {
-        restaurantId_code: {
-          restaurantId: restaurant.id,
-          code: table.code,
-        },
-      },
-      update: {
-        name: table.name,
-      },
-      create: {
+    await prisma.table.create({
+      data: {
+        ...table,
         restaurantId: restaurant.id,
-        code: table.code,
-        name: table.name,
         status: TableStatus.AVAILABLE,
       },
     });
   }
+
+  const drinksCategory = await prisma.menuCategory.create({
+    data: {
+      restaurantId: restaurant.id,
+      name: "İçecekler",
+      sortOrder: 1,
+      isActive: true,
+    },
+  });
+
+  await prisma.menuItem.createMany({
+    data: [
+      {
+        restaurantId: restaurant.id,
+        categoryId: drinksCategory.id,
+        name: "cola",
+        price: "50",
+        isActive: true,
+      },
+      {
+        restaurantId: restaurant.id,
+        categoryId: drinksCategory.id,
+        name: "kahve",
+        price: "80",
+        isActive: true,
+      },
+    ],
+  });
 }
 
 main()

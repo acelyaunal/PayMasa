@@ -1,4 +1,5 @@
 import { AdminShell } from "@/components/admin/admin-shell";
+import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import type { Locale } from "@/i18n/routing";
 import { getDictionary } from "@/lib/i18n";
 
@@ -31,6 +32,7 @@ export default async function AdminLayout({
           settings: dict.settings,
         },
       }}
+      headerAction={<LocaleSwitcher />}
       locale={locale as Locale}
     >
       {children}
