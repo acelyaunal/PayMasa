@@ -1,3 +1,7 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
 type TableScreenProps = {
   labels: {
     emptyAccount: string;
@@ -5,6 +9,12 @@ type TableScreenProps = {
     generalTotal: string;
     notFoundTable: string;
     notFoundTableDesc: string;
+    payThisAmount: string;
+    paymentIntegrationLater: string;
+    selectItemsToPay: string;
+    selectedItem: string;
+    selectedTotal: string;
+    splitBill: string;
     tableAccount: string;
     tableCode: string;
   };
@@ -40,6 +50,28 @@ export function TableScreen({
   state,
   labels,
 }: TableScreenProps) {
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const selectedItems = useMemo(() => {
+    if (!order) {
+      return [];
+    }
+
+    return order.items.filter((item) => selectedItemIds.includes(item.id));
+  }, [order, selectedItemIds]);
+  const selectedTotal = selectedItems.reduce(
+    (sum, item) => sum + Number(item.totalPrice),
+    0,
+  );
+  const hasItems = Boolean(order && order.items.length > 0);
+
+  function toggleItem(itemId: string) {
+    setSelectedItemIds((current) =>
+      current.includes(itemId)
+        ? current.filter((selectedId) => selectedId !== itemId)
+        : [...current, itemId],
+    );
+  }
+
   if (state === "not-found") {
     return (
       <main className="min-h-screen bg-white px-5 py-6 text-neutral-950">
@@ -57,8 +89,6 @@ export function TableScreen({
       </main>
     );
   }
-
-  const hasItems = Boolean(order && order.items.length > 0);
 
   return (
     <main className="min-h-screen bg-white text-neutral-950">
@@ -94,33 +124,94 @@ export function TableScreen({
             </div>
           ) : order ? (
             <div className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-              {order.items.map((item) => (
-                <div className="p-4" key={item.id}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
+              {order.items.map((item) => {
+                const isSelected = selectedItemIds.includes(item.id);
+
+                return (
+                  <button
+                    className={`block w-full p-4 text-left ${
+                      isSelected ? "bg-emerald-50" : "bg-white"
+                    }`}
+                    key={item.id}
+                    onClick={() => toggleItem(item.id)}
+                    type="button"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex gap-3">
+                        <span
+                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                            isSelected
+                              ? "border-emerald-600 bg-emerald-600"
+                              : "border-neutral-300 bg-white"
+                          }`}
+                        >
+                          {isSelected ? (
+                            <span className="h-2 w-2 rounded-full bg-white" />
+                          ) : null}
+                        </span>
+                        <div>
                       <p className="text-base font-semibold">{item.name}</p>
                       <p className="mt-1 text-sm text-neutral-500">
                         {item.quantity} x {formatMoney(item.unitPrice)}
                       </p>
+                        </div>
                     </div>
                     <p className="text-base font-semibold">
                       {formatMoney(item.totalPrice)}
                     </p>
                   </div>
-                </div>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </section>
 
         {hasItems && order ? (
           <footer className="sticky bottom-0 -mx-5 border-t border-neutral-200 bg-white px-5 py-4">
-            <div className="flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between">
               <p className="text-sm font-medium text-neutral-500">
                 {labels.generalTotal}
               </p>
               <p className="text-3xl font-semibold tracking-tight">
                 {formatMoney(order.totalAmount)}
+              </p>
+            </div>
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+              <h2 className="text-base font-semibold text-neutral-950">
+                {labels.splitBill}
+              </h2>
+              {selectedItems.length === 0 ? (
+                <p className="mt-2 text-sm text-neutral-600">
+                  {labels.selectItemsToPay}
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-neutral-600">
+                      {labels.selectedItem}
+                    </span>
+                    <span className="font-semibold">{selectedItems.length}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-neutral-600">
+                      {labels.selectedTotal}
+                    </span>
+                    <span className="text-xl font-semibold">
+                      {formatMoney(String(selectedTotal))}
+                    </span>
+                  </div>
+                  <button
+                    className="h-11 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled
+                    type="button"
+                  >
+                    {labels.payThisAmount}
+                  </button>
+                </div>
+              )}
+              <p className="mt-3 text-xs leading-5 text-neutral-500">
+                {labels.paymentIntegrationLater}
               </p>
             </div>
           </footer>
