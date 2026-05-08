@@ -49,7 +49,7 @@ export default async function TablePage({ params }: TablePageProps) {
     );
   }
 
-  const order = await prisma.order.findFirst({
+  let order = await prisma.order.findFirst({
     where: {
       tableId: table.id,
       restaurantId: table.restaurantId,
@@ -64,6 +64,29 @@ export default async function TablePage({ params }: TablePageProps) {
     },
     orderBy: { createdAt: "desc" },
   });
+  const paidOrder = order
+    ? null
+    : await prisma.order.findFirst({
+        where: {
+          tableId: table.id,
+          restaurantId: table.restaurantId,
+          status: OrderStatus.PAID,
+        },
+        include: {
+          items: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      });
+
+  if (
+    paidOrder &&
+    paidOrder.items.length > 0 &&
+    paidOrder.items.every((item) => item.paidQuantity >= item.quantity)
+  ) {
+    order = paidOrder;
+  }
 
   return (
     <TableScreen
@@ -93,6 +116,7 @@ export default async function TablePage({ params }: TablePageProps) {
                 id: item.id,
                 name: item.name,
                 quantity: item.quantity,
+                paidQuantity: item.paidQuantity,
                 unitPrice: String(item.unitPrice),
                 totalPrice: String(item.totalPrice),
               })),

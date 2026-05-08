@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+
+import { paySelectedItems } from "@/app/[locale]/table/[tableCode]/actions";
 
 type TableScreenProps = {
   labels: {
@@ -30,6 +33,7 @@ type TableScreenProps = {
       id: string;
       name: string;
       quantity: number;
+      paidQuantity: number;
       unitPrice: string;
       totalPrice: string;
     }>;
@@ -52,24 +56,42 @@ export function TableScreen({
   state,
   labels,
 }: TableScreenProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const [paidItemIds, setPaidItemIds] = useState<string[]>([]);
   const [paymentFeedback, setPaymentFeedback] = useState<string | null>(null);
-  const visibleItems = useMemo(() => {
+  const remainingItems = useMemo(() => {
     if (!order) {
       return [];
     }
 
-    return order.items.filter((item) => !paidItemIds.includes(item.id));
-  }, [order, paidItemIds]);
-  const selectedItems = useMemo(() => {
-    return visibleItems.filter((item) => selectedItemIds.includes(item.id));
-  }, [selectedItemIds, visibleItems]);
-  const selectedTotal = selectedItems.reduce(
-    (sum, item) => sum + Number(item.totalPrice),
+    return order.items
+      .map((item) => {
+        const remainingQuantity = Math.max(
+          item.quantity - item.paidQuantity,
+          0,
+        );
+
+        return {
+          ...item,
+          remainingQuantity,
+          remainingTotal: remainingQuantity * Number(item.unitPrice),
+        };
+      })
+      .filter((item) => item.remainingQuantity > 0);
+  }, [order]);
+  const remainingOrderTotal = remainingItems.reduce(
+    (sum, item) => sum + item.remainingTotal,
     0,
   );
-  const hasItems = visibleItems.length > 0;
+  const selectedItems = useMemo(() => {
+    return remainingItems.filter((item) => selectedItemIds.includes(item.id));
+  }, [selectedItemIds, remainingItems]);
+  const selectedTotal = selectedItems.reduce(
+    (sum, item) => sum + item.remainingTotal,
+    0,
+  );
+  const hasItems = remainingItems.length > 0;
   const hasOriginalItems = Boolean(order && order.items.length > 0);
 
   function toggleItem(itemId: string) {
@@ -82,9 +104,14 @@ export function TableScreen({
   }
 
   function markSelectedItemsAsPaid() {
-    setPaidItemIds((current) => [...new Set([...current, ...selectedItemIds])]);
-    setSelectedItemIds([]);
-    setPaymentFeedback(labels.demoPaymentCompleted);
+    const orderItemIds = [...selectedItemIds];
+
+    startTransition(async () => {
+      await paySelectedItems(orderItemIds);
+      setSelectedItemIds([]);
+      setPaymentFeedback(labels.demoPaymentCompleted);
+      router.refresh();
+    });
   }
 
   if (state === "not-found") {
@@ -145,7 +172,7 @@ export function TableScreen({
             </div>
           ) : order ? (
             <div className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-              {visibleItems.map((item) => {
+              {remainingItems.map((item) => {
                 const isSelected = selectedItemIds.includes(item.id);
 
                 return (
@@ -175,12 +202,13 @@ export function TableScreen({
                             {item.name}
                           </p>
                           <p className="mt-1 text-sm text-neutral-500">
-                            {item.quantity} x {formatMoney(item.unitPrice)}
+                            {item.remainingQuantity} x{" "}
+                            {formatMoney(item.unitPrice)}
                           </p>
                         </div>
                       </div>
                       <p className="text-base font-semibold">
-                        {formatMoney(item.totalPrice)}
+                        {formatMoney(String(item.remainingTotal))}
                       </p>
                     </div>
                   </button>
@@ -198,7 +226,7 @@ export function TableScreen({
                   {labels.generalTotal}
                 </p>
                 <p className="text-3xl font-semibold tracking-tight">
-                  {formatMoney(order.totalAmount)}
+                  {formatMoney(String(remainingOrderTotal))}
                 </p>
               </div>
             ) : null}
@@ -232,7 +260,8 @@ export function TableScreen({
                     </span>
                   </div>
                   <button
-                    className="h-11 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white"
+                    className="h-11 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={isPending}
                     onClick={markSelectedItemsAsPaid}
                     type="button"
                   >
