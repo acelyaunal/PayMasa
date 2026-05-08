@@ -80,6 +80,8 @@ const dictionaries = {
     selectedItem: "Seçilen ürün",
     selectedTotal: "Seçilen toplam",
     availableTables: "Boş masa",
+    billCompleted: "Hesap tamamlandı",
+    demoPaymentCompleted: "Demo ödeme tamamlandı",
   },
   en: {
     active: "Active",
@@ -162,6 +164,8 @@ const dictionaries = {
     selectedItem: "Selected item",
     selectedTotal: "Selected total",
     availableTables: "Available tables",
+    billCompleted: "Bill completed",
+    demoPaymentCompleted: "Demo payment completed",
   },
 } as const;
 

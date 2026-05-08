@@ -6,6 +6,8 @@ type TableScreenProps = {
   labels: {
     emptyAccount: string;
     emptyAccountDesc: string;
+    billCompleted: string;
+    demoPaymentCompleted: string;
     generalTotal: string;
     notFoundTable: string;
     notFoundTableDesc: string;
@@ -51,25 +53,38 @@ export function TableScreen({
   labels,
 }: TableScreenProps) {
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const selectedItems = useMemo(() => {
+  const [paidItemIds, setPaidItemIds] = useState<string[]>([]);
+  const [paymentFeedback, setPaymentFeedback] = useState<string | null>(null);
+  const visibleItems = useMemo(() => {
     if (!order) {
       return [];
     }
 
-    return order.items.filter((item) => selectedItemIds.includes(item.id));
-  }, [order, selectedItemIds]);
+    return order.items.filter((item) => !paidItemIds.includes(item.id));
+  }, [order, paidItemIds]);
+  const selectedItems = useMemo(() => {
+    return visibleItems.filter((item) => selectedItemIds.includes(item.id));
+  }, [selectedItemIds, visibleItems]);
   const selectedTotal = selectedItems.reduce(
     (sum, item) => sum + Number(item.totalPrice),
     0,
   );
-  const hasItems = Boolean(order && order.items.length > 0);
+  const hasItems = visibleItems.length > 0;
+  const hasOriginalItems = Boolean(order && order.items.length > 0);
 
   function toggleItem(itemId: string) {
+    setPaymentFeedback(null);
     setSelectedItemIds((current) =>
       current.includes(itemId)
         ? current.filter((selectedId) => selectedId !== itemId)
         : [...current, itemId],
     );
+  }
+
+  function markSelectedItemsAsPaid() {
+    setPaidItemIds((current) => [...new Set([...current, ...selectedItemIds])]);
+    setSelectedItemIds([]);
+    setPaymentFeedback(labels.demoPaymentCompleted);
   }
 
   if (state === "not-found") {
@@ -115,16 +130,22 @@ export function TableScreen({
             ) : null}
           </div>
 
-          {!hasItems ? (
+          {!hasOriginalItems ? (
             <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
               <p className="text-lg font-semibold">{labels.emptyAccount}</p>
               <p className="mt-2 text-sm leading-6 text-neutral-600">
                 {labels.emptyAccountDesc}
               </p>
             </div>
+          ) : !hasItems ? (
+            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-5">
+              <p className="text-lg font-semibold text-emerald-800">
+                {labels.billCompleted}
+              </p>
+            </div>
           ) : order ? (
             <div className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-              {order.items.map((item) => {
+              {visibleItems.map((item) => {
                 const isSelected = selectedItemIds.includes(item.id);
 
                 return (
@@ -150,16 +171,18 @@ export function TableScreen({
                           ) : null}
                         </span>
                         <div>
-                      <p className="text-base font-semibold">{item.name}</p>
-                      <p className="mt-1 text-sm text-neutral-500">
-                        {item.quantity} x {formatMoney(item.unitPrice)}
-                      </p>
+                          <p className="text-base font-semibold">
+                            {item.name}
+                          </p>
+                          <p className="mt-1 text-sm text-neutral-500">
+                            {item.quantity} x {formatMoney(item.unitPrice)}
+                          </p>
                         </div>
+                      </div>
+                      <p className="text-base font-semibold">
+                        {formatMoney(item.totalPrice)}
+                      </p>
                     </div>
-                    <p className="text-base font-semibold">
-                      {formatMoney(item.totalPrice)}
-                    </p>
-                  </div>
                   </button>
                 );
               })}
@@ -167,20 +190,27 @@ export function TableScreen({
           ) : null}
         </section>
 
-        {hasItems && order ? (
+        {hasOriginalItems && order ? (
           <footer className="sticky bottom-0 -mx-5 border-t border-neutral-200 bg-white px-5 py-4">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-sm font-medium text-neutral-500">
-                {labels.generalTotal}
-              </p>
-              <p className="text-3xl font-semibold tracking-tight">
-                {formatMoney(order.totalAmount)}
-              </p>
-            </div>
+            {hasItems ? (
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-sm font-medium text-neutral-500">
+                  {labels.generalTotal}
+                </p>
+                <p className="text-3xl font-semibold tracking-tight">
+                  {formatMoney(order.totalAmount)}
+                </p>
+              </div>
+            ) : null}
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
               <h2 className="text-base font-semibold text-neutral-950">
                 {labels.splitBill}
               </h2>
+              {paymentFeedback ? (
+                <p className="mt-2 rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
+                  {paymentFeedback}
+                </p>
+              ) : null}
               {selectedItems.length === 0 ? (
                 <p className="mt-2 text-sm text-neutral-600">
                   {labels.selectItemsToPay}
@@ -202,8 +232,8 @@ export function TableScreen({
                     </span>
                   </div>
                   <button
-                    className="h-11 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled
+                    className="h-11 w-full rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white"
+                    onClick={markSelectedItemsAsPaid}
                     type="button"
                   >
                     {labels.payThisAmount}

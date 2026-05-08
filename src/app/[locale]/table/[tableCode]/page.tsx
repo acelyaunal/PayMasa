@@ -29,6 +29,8 @@ export default async function TablePage({ params }: TablePageProps) {
         labels={{
           emptyAccount: dict.emptyAccount,
           emptyAccountDesc: dict.emptyAccountDesc,
+          billCompleted: dict.billCompleted,
+          demoPaymentCompleted: dict.demoPaymentCompleted,
           generalTotal: dict.generalTotal,
           notFoundTable: dict.notFoundTable,
           notFoundTableDesc: dict.notFoundTableDesc,
@@ -68,6 +70,8 @@ export default async function TablePage({ params }: TablePageProps) {
       labels={{
         emptyAccount: dict.emptyAccount,
         emptyAccountDesc: dict.emptyAccountDesc,
+        billCompleted: dict.billCompleted,
+        demoPaymentCompleted: dict.demoPaymentCompleted,
         generalTotal: dict.generalTotal,
         notFoundTable: dict.notFoundTable,
         notFoundTableDesc: dict.notFoundTableDesc,
