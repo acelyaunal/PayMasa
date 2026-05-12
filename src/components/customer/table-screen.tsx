@@ -16,8 +16,10 @@ type TableScreenProps = {
     notFoundTableDesc: string;
     payThisAmount: string;
     paymentIntegrationLater: string;
+    chooseQuantity: string;
+    remaining: string;
     selectItemsToPay: string;
-    selectedItem: string;
+    selectedQuantity: string;
     selectedTotal: string;
     splitBill: string;
     tableAccount: string;
@@ -58,7 +60,9 @@ export function TableScreen({
 }: TableScreenProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [selectedQuantities, setSelectedQuantities] = useState<
+    Record<string, number>
+  >({});
   const [paymentFeedback, setPaymentFeedback] = useState<string | null>(null);
   const remainingItems = useMemo(() => {
     if (!order) {
@@ -85,30 +89,66 @@ export function TableScreen({
     0,
   );
   const selectedItems = useMemo(() => {
-    return remainingItems.filter((item) => selectedItemIds.includes(item.id));
-  }, [selectedItemIds, remainingItems]);
+    return remainingItems
+      .map((item) => {
+        const selectedQuantity = selectedQuantities[item.id] ?? 0;
+
+        return {
+          ...item,
+          selectedQuantity,
+          selectedTotal: selectedQuantity * Number(item.unitPrice),
+        };
+      })
+      .filter((item) => item.selectedQuantity > 0);
+  }, [selectedQuantities, remainingItems]);
   const selectedTotal = selectedItems.reduce(
-    (sum, item) => sum + item.remainingTotal,
+    (sum, item) => sum + item.selectedTotal,
+    0,
+  );
+  const totalSelectedQuantity = selectedItems.reduce(
+    (sum, item) => sum + item.selectedQuantity,
     0,
   );
   const hasItems = remainingItems.length > 0;
   const hasOriginalItems = Boolean(order && order.items.length > 0);
 
-  function toggleItem(itemId: string) {
+  function setItemQuantity(itemId: string, quantity: number) {
     setPaymentFeedback(null);
-    setSelectedItemIds((current) =>
-      current.includes(itemId)
-        ? current.filter((selectedId) => selectedId !== itemId)
-        : [...current, itemId],
+    const item = remainingItems.find(
+      (remainingItem) => remainingItem.id === itemId,
     );
+
+    if (!item) {
+      return;
+    }
+
+    const nextQuantity = Math.min(
+      Math.max(quantity, 0),
+      item.remainingQuantity,
+    );
+
+    setSelectedQuantities((current) => {
+      const next = { ...current };
+
+      if (nextQuantity === 0) {
+        delete next[itemId];
+      } else {
+        next[itemId] = nextQuantity;
+      }
+
+      return next;
+    });
   }
 
   function markSelectedItemsAsPaid() {
-    const orderItemIds = [...selectedItemIds];
+    const paymentItems = selectedItems.map((item) => ({
+      orderItemId: item.id,
+      quantity: item.selectedQuantity,
+    }));
 
     startTransition(async () => {
-      await paySelectedItems(orderItemIds);
-      setSelectedItemIds([]);
+      await paySelectedItems(paymentItems);
+      setSelectedQuantities({});
       setPaymentFeedback(labels.demoPaymentCompleted);
       router.refresh();
     });
@@ -173,45 +213,59 @@ export function TableScreen({
           ) : order ? (
             <div className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
               {remainingItems.map((item) => {
-                const isSelected = selectedItemIds.includes(item.id);
+                const selectedQuantity = selectedQuantities[item.id] ?? 0;
+                const isSelected = selectedQuantity > 0;
 
                 return (
-                  <button
+                  <div
                     className={`block w-full p-4 text-left ${
                       isSelected ? "bg-emerald-50" : "bg-white"
                     }`}
                     key={item.id}
-                    onClick={() => toggleItem(item.id)}
-                    type="button"
                   >
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex gap-3">
-                        <span
-                          className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
-                            isSelected
-                              ? "border-emerald-600 bg-emerald-600"
-                              : "border-neutral-300 bg-white"
-                          }`}
-                        >
-                          {isSelected ? (
-                            <span className="h-2 w-2 rounded-full bg-white" />
-                          ) : null}
-                        </span>
-                        <div>
-                          <p className="text-base font-semibold">
-                            {item.name}
-                          </p>
-                          <p className="mt-1 text-sm text-neutral-500">
-                            {item.remainingQuantity} x{" "}
-                            {formatMoney(item.unitPrice)}
-                          </p>
-                        </div>
+                      <div>
+                        <p className="text-base font-semibold">{item.name}</p>
+                        <p className="mt-1 text-sm text-neutral-500">
+                          {labels.remaining}: {item.remainingQuantity} x{" "}
+                          {formatMoney(item.unitPrice)}
+                        </p>
                       </div>
                       <p className="text-base font-semibold">
                         {formatMoney(String(item.remainingTotal))}
                       </p>
                     </div>
-                  </button>
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      <p className="text-sm font-medium text-neutral-600">
+                        {labels.chooseQuantity}
+                      </p>
+                      <div className="flex h-10 items-center rounded-md border border-neutral-200 bg-white">
+                        <button
+                          className="h-10 w-10 text-lg font-semibold text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          disabled={selectedQuantity === 0}
+                          onClick={() =>
+                            setItemQuantity(item.id, selectedQuantity - 1)
+                          }
+                          type="button"
+                        >
+                          -
+                        </button>
+                        <span className="min-w-10 text-center text-sm font-semibold text-neutral-950">
+                          {selectedQuantity}
+                        </span>
+                        <button
+                          className="h-10 w-10 text-lg font-semibold text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          disabled={selectedQuantity >= item.remainingQuantity}
+                          onClick={() =>
+                            setItemQuantity(item.id, selectedQuantity + 1)
+                          }
+                          type="button"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -247,9 +301,11 @@ export function TableScreen({
                 <div className="mt-3 space-y-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-neutral-600">
-                      {labels.selectedItem}
+                      {labels.selectedQuantity}
                     </span>
-                    <span className="font-semibold">{selectedItems.length}</span>
+                    <span className="font-semibold">
+                      {totalSelectedQuantity}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-neutral-600">

@@ -1,4 +1,4 @@
-import { OrderStatus, TableStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus, TableStatus } from "@prisma/client";
 
 import { getDemoRestaurant } from "@/lib/demo-restaurant";
 import { getDictionary } from "@/lib/i18n";
@@ -12,42 +12,90 @@ type DashboardPageProps = {
   }>;
 };
 
+function formatMoney(value: number) {
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+  }).format(value);
+}
+
 export default async function DashboardPage({ params }: DashboardPageProps) {
   const { locale } = await params;
   const dict = getDictionary(locale);
   const restaurant = await getDemoRestaurant();
-  const [totalTables, occupiedTables, availableTables, openPaymentOrders] =
-    await Promise.all([
-      prisma.table.count({
-        where: { restaurantId: restaurant.id },
-      }),
-      prisma.table.count({
-        where: {
-          restaurantId: restaurant.id,
-          status: TableStatus.OCCUPIED,
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [
+    totalTables,
+    occupiedTables,
+    availableTables,
+    openPaymentOrders,
+    successfulPaymentCount,
+    successfulPaymentTotal,
+    todaySuccessfulPaymentTotal,
+  ] = await Promise.all([
+    prisma.table.count({
+      where: { restaurantId: restaurant.id },
+    }),
+    prisma.table.count({
+      where: {
+        restaurantId: restaurant.id,
+        status: TableStatus.OCCUPIED,
+      },
+    }),
+    prisma.table.count({
+      where: {
+        restaurantId: restaurant.id,
+        status: TableStatus.AVAILABLE,
+      },
+    }),
+    prisma.order.count({
+      where: {
+        restaurantId: restaurant.id,
+        status: {
+          in: [OrderStatus.OPEN, OrderStatus.PARTIALLY_PAID],
         },
-      }),
-      prisma.table.count({
-        where: {
-          restaurantId: restaurant.id,
-          status: TableStatus.AVAILABLE,
+      },
+    }),
+    prisma.payment.count({
+      where: {
+        restaurantId: restaurant.id,
+        status: PaymentStatus.SUCCESS,
+      },
+    }),
+    prisma.payment.aggregate({
+      where: {
+        restaurantId: restaurant.id,
+        status: PaymentStatus.SUCCESS,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.payment.aggregate({
+      where: {
+        restaurantId: restaurant.id,
+        status: PaymentStatus.SUCCESS,
+        createdAt: {
+          gte: today,
         },
-      }),
-      prisma.order.count({
-        where: {
-          restaurantId: restaurant.id,
-          status: {
-            in: [OrderStatus.OPEN, OrderStatus.PARTIALLY_PAID],
-          },
-        },
-      }),
-    ]);
+      },
+      _sum: { amount: true },
+    }),
+  ]);
 
   const metrics = [
     { label: dict.totalTables, value: totalTables },
     { label: dict.occupiedTables, value: occupiedTables },
     { label: dict.availableTables, value: availableTables },
     { label: dict.paidWaitingOrders, value: openPaymentOrders },
+    { label: dict.successfulPayments, value: successfulPaymentCount },
+    {
+      label: dict.totalSuccessfulPayments,
+      value: formatMoney(Number(successfulPaymentTotal._sum.amount ?? 0)),
+    },
+    {
+      label: dict.todayPayments,
+      value: formatMoney(Number(todaySuccessfulPaymentTotal._sum.amount ?? 0)),
+    },
   ];
 
   return (

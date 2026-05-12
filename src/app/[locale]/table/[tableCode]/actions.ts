@@ -13,6 +13,11 @@ import { prisma } from "@/lib/prisma";
 
 const locales = ["tr", "en"];
 
+type SelectedPaymentItem = {
+  orderItemId: string;
+  quantity: number;
+};
+
 function revalidateTableAndAdmin(tableCode: string) {
   for (const locale of locales) {
     revalidatePath(`/${locale}/table/${tableCode}`);
@@ -23,10 +28,24 @@ function revalidateTableAndAdmin(tableCode: string) {
   }
 }
 
-export async function paySelectedItems(selectedOrderItemIds: string[]) {
-  const orderItemIds = [...new Set(selectedOrderItemIds)]
-    .map((id) => id.trim())
-    .filter(Boolean);
+export async function paySelectedItems(selectedItems: SelectedPaymentItem[]) {
+  const selectedQuantityByItemId = new Map<string, number>();
+
+  for (const item of selectedItems) {
+    const orderItemId = item.orderItemId.trim();
+    const quantity = Math.max(0, Math.floor(item.quantity));
+
+    if (!orderItemId || quantity === 0) {
+      continue;
+    }
+
+    selectedQuantityByItemId.set(
+      orderItemId,
+      (selectedQuantityByItemId.get(orderItemId) ?? 0) + quantity,
+    );
+  }
+
+  const orderItemIds = Array.from(selectedQuantityByItemId.keys());
 
   if (orderItemIds.length === 0) {
     return;
@@ -52,18 +71,20 @@ export async function paySelectedItems(selectedOrderItemIds: string[]) {
 
     for (const item of selectedItems) {
       const remainingQuantity = item.quantity - item.paidQuantity;
+      const requestedQuantity = selectedQuantityByItemId.get(item.id) ?? 0;
+      const payableQuantity = Math.min(requestedQuantity, remainingQuantity);
 
-      if (remainingQuantity > 0) {
+      if (payableQuantity > 0) {
         const currentAmount =
           paymentAmountsByOrder.get(item.orderId) ?? new Prisma.Decimal(0);
         paymentAmountsByOrder.set(
           item.orderId,
-          currentAmount.plus(item.unitPrice.mul(remainingQuantity)),
+          currentAmount.plus(item.unitPrice.mul(payableQuantity)),
         );
 
         await tx.orderItem.update({
           where: { id: item.id },
-          data: { paidQuantity: item.quantity },
+          data: { paidQuantity: item.paidQuantity + payableQuantity },
         });
       }
     }
