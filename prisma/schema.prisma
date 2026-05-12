@@ -135,6 +135,7 @@ model Payment {
   restaurantId String
   orderId      String
   amount       Decimal
+  method       String          @default("DEMO")
   status       PaymentStatus   @default(PENDING)
   provider     PaymentProvider @default(MANUAL)
   providerRef  String?
