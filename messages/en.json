@@ -1,9 +1,29 @@
 {
   "home": {
-    "title": "PayMasa",
-    "subtitle": "A clean SaaS foundation for QR and NFC table checks, restaurant operations, and future online payments.",
-    "adminCta": "Admin dashboard",
-    "tableCta": "Sample table screen"
+    "eyebrow": "For cafés and restaurants",
+    "title": "Your bill,",
+    "accent": "one tap away.",
+    "subtitle": "Guests can view their bill via QR or NFC. Manage tables, orders and payments from one dashboard.",
+    "adminCta": "Dashboard",
+    "tableCta": "View sample table",
+    "table": "Table 01",
+    "pastry": "Croissant",
+    "water": "Water",
+    "total": "Total",
+    "features": [
+      {
+        "title": "QR and NFC",
+        "body": "Scan the code or hold your phone near the tag."
+      },
+      {
+        "title": "Split the bill",
+        "body": "Each guest can pick their items and see their share."
+      },
+      {
+        "title": "Manage tables",
+        "body": "See available tables and open tabs at a glance."
+      }
+    ]
   },
   "admin": {
     "brand": "PayMasa",

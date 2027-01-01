@@ -1,5 +1,7 @@
 "use client";
 
+import { ConciergeBell, ReceiptText } from "lucide-react";
+import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
@@ -173,16 +175,22 @@ export function TableScreen({
   }
 
   return (
-    <main className="min-h-screen bg-white text-neutral-950">
-      <section className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-6">
-        <header className="rounded-lg border border-neutral-200 bg-neutral-50 p-5">
-          <p className="text-sm font-medium text-neutral-500">
+    <main className="min-h-screen bg-neutral-100 text-neutral-950">
+      <section className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-white px-5 py-6 shadow-sm">
+        <div className="mb-5 flex items-center justify-between">
+          <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+            <ConciergeBell className="size-9 rounded-xl bg-[#ffb578] p-1.5" />PayMasa
+          </span>
+          <LocaleSwitcher />
+        </div>
+        <header className="rounded-3xl bg-neutral-950 p-6 text-white">
+          <p className="text-sm font-medium text-[#ffca9f]">
             {restaurantName}
           </p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight">
+          <h1 className="display mt-2 text-4xl tracking-tight">
             {tableName ?? tableCode}
           </h1>
-          <p className="mt-2 text-sm font-medium text-neutral-500">
+          <p className="mt-2 text-sm font-medium text-white/80">
             {labels.tableCode}: {tableCode}
           </p>
         </header>
@@ -198,7 +206,8 @@ export function TableScreen({
           </div>
 
           {!hasOriginalItems ? (
-            <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-5">
+            <div className="mt-4 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-9 text-center">
+              <ReceiptText className="mx-auto mb-4 size-12 rounded-full bg-[#e2ede3] p-3" />
               <p className="text-lg font-semibold">{labels.emptyAccount}</p>
               <p className="mt-2 text-sm leading-6 text-neutral-600">
                 {labels.emptyAccountDesc}

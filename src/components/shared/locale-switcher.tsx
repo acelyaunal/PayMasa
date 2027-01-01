@@ -1,5 +1,6 @@
 "use client";
 
+import { Globe2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,10 +18,10 @@ export function LocaleSwitcher() {
 
   return (
     <Link
-      className="rounded-md border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+      className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
       href={segments.join("/") || `/${nextLocale}`}
     >
-      {nextLocale.toUpperCase()}
+      <Globe2 size={16} />{nextLocale.toUpperCase()}
     </Link>
   );
 }

@@ -1,118 +1,92 @@
 # PayMasa
 
-## Project Overview
+PayMasa, kafe ve restoranlarda masa hesaplarını yönetmek için geliştirilmiş bir web uygulamasıdır. İşletme ekibi siparişleri masaya ekler. Misafirler QR kodu okutarak veya NFC etiketine dokunarak hesabı açar, kendi ürünlerini seçer ve paylarına düşen tutarı görür.
 
-PayMasa is an MVP SaaS foundation for cafes and restaurants. Guests scan a table QR/NFC link to view their current table account, while the admin panel manages tables, menu items, open orders, table QR links, and account closing.
+[Kurulum](#kurulum) · [Demo senaryosu](#demo-senaryosu) · [Ekranlar](#ekranlar) · [Geliştirme](#geliştirme)
 
-This MVP is prepared for demo and sales conversations. It does not include real payment processing yet.
+![PayMasa ana sayfasında yönetim paneli ve örnek masa bağlantıları](docs/screenshots/ana-sayfa.png)
 
-## Tech Stack
+> **Demo sürümü** — Ödeme işlemleri yalnızca yerel veritabanına kaydedilir. Gerçek para tahsil edilmez. Yönetim panelinde oturum açma zorunluluğu yoktur.
 
-- Next.js App Router
-- TypeScript
-- Tailwind CSS
-- Prisma ORM
-- SQLite for local development
-- TR/EN UI dictionary
-- Clerk-ready auth structure
-- Vercel-compatible project structure
+## Kurulum
 
-## Local Setup
+Proje Node.js 22 ve npm ile çalışır. SQLite için ayrı bir veritabanı sunucusu gerekmez.
 
-Create `.env` from `.env.example` and make sure the local database URL is set:
+İlk kurulumda proje dizininde aşağıdaki komutları çalıştırın. Komutlar macOS ve Linux içindir.
 
 ```bash
-DATABASE_URL="file:./dev.db"
-```
-
-Install and prepare the local database:
-
-```bash
-npm install
-npx prisma generate
-npx prisma migrate dev
+cp -n .env.example .env
+npm ci
+npm run prisma:generate
+touch prisma/dev.db
+npx prisma migrate deploy
 npm run seed
 npm run dev
 ```
 
-The app runs at:
+[PayMasa’yı Türkçe açın](http://localhost:3000/tr) veya [İngilizce arayüze geçin](http://localhost:3000/en). Sonraki başlatmalarda yalnızca `npm run dev` yeterlidir.
 
-```text
-http://localhost:3000/tr
-```
+Yerel kurulumda `.env` dosyasındaki `DATABASE_URL="file:./dev.db"` ayarı, `prisma/dev.db` dosyasını kullanır. Demo için Clerk anahtarları gerekmez.
 
-## Demo Reset
+> **Veri kaybı uyarısı** — `npm run seed` komutu Demo Cafe’nin mevcut ödemelerini, siparişlerini, menüsünü ve masalarını siler. Ardından beş boş masa (`DEMO-T1`–`DEMO-T5`) ve İçecekler kategorisinde iki ürün oluşturur. Bu komutu ilk kurulumda veya demoyu sıfırlamak istediğinizde kullanın.
 
-Run this any time you want a clean demo environment:
+## Demo senaryosu
 
-```bash
-npm run seed
-```
+Ekran görüntülerindeki **310 TL** tutarındaki hesabı oluşturmak ve iki kişi arasında paylaşmak için şu adımları izleyin.
 
-The seed command resets Demo Cafe data and recreates:
+1. [Açık hesaplar](http://localhost:3000/tr/admin/orders) sayfasında **Masa 1**’i seçin. Aktif ürünlerden **kahve**ye iki kez, **cola**ya üç kez tıklayın. İki kahve 160 TL, üç kola 150 TL tutar.
+2. [Yönetim panelinde](http://localhost:3000/tr/admin/dashboard) bir dolu masa, dört boş masa ve ödeme bekleyen bir sipariş olduğunu kontrol edin.
+3. [Masa 1 hesabını](http://localhost:3000/tr/table/DEMO-T1) açın. **+** düğmeleriyle bir kahve ve bir kola seçin. İlk kişinin payı **130 TL** olur.
+4. Demo ödemesini onaylayın. Masada bir kahve ve iki kola için **180 TL** kalır. [Ödemeler](http://localhost:3000/tr/admin/payments) sayfasından ilk işlemi kontrol edin.
+5. Kalan ürünleri seçip ikinci demo ödemesini tamamlayın. Hesap kapanır ve masa yeniden boş görünür.
 
-- 5 available tables: `DEMO-T1` to `DEMO-T5`
-- Menu category: `İçecekler`
-- Active menu items: `cola` and `kahve`
-- No open orders
+## Ekranlar
 
-## Demo Flow
+### Yönetim paneli
 
-```bash
-npm run seed
-npm run dev
-```
+Kartlar masa doluluğunu, açık siparişleri ve ödeme toplamlarını gösterir. Ayrıntıları görmek için ilgili karta tıklayın.
 
-Use these screens during the demo:
+![Demo Cafe yönetim panelinde beş masadan biri dolu ve bir sipariş ödeme bekliyor](docs/screenshots/yonetim-paneli.png)
 
-- Open `/tr/admin/dashboard`
-- Open `/tr/admin/menu`
-- Open `/tr/admin/orders`
-- Open `/tr/admin/tables`
-- Click `QR Göster`
-- Open `/tr/table/DEMO-T1`
-- Add an item to the table from admin orders
-- View the account on the customer table screen
-- Close the account from admin orders
+### Açık hesaplar
 
-## Available Routes
+Soldan masayı seçin, sağdan ürün ekleyin. Aynı ürünü tekrar seçtiğinizde adedi artar. Ortadaki hesapta birim fiyatı, satır tutarını ve genel toplamı görebilirsiniz.
 
-- `/tr/admin/dashboard`
-- `/tr/admin/tables`
-- `/tr/admin/menu`
-- `/tr/admin/orders`
-- `/tr/admin/payments`
-- `/tr/admin/settings`
-- `/tr/table/DEMO-T1`
-- `/en/admin/dashboard`
-- `/en/admin/tables`
-- `/en/admin/menu`
-- `/en/admin/orders`
-- `/en/table/DEMO-T1`
+![Masa 1 hesabında iki kahve ve üç kola için toplam 310 TL görünüyor](docs/screenshots/acik-hesaplar.png)
 
-## Current MVP Features
+### Mobil masa hesabı
 
-- Admin dashboard metrics
-- Restaurant/table demo data
-- Table creation and listing
-- Table status tracking
-- Customer table links
-- QR modal for each table
-- Menu category and item management
-- Active/passive menu item status
-- Admin order creation by adding items to a table
-- Order item quantity increment for repeated items
-- Table account total calculation
-- Account closing: order becomes `PAID`, table becomes `AVAILABLE`
-- Customer table screen with current open order
-- TR/EN UI language switch for admin and customer views
-- SQLite demo reset via `npm run seed`
+Misafirler kalan ürün adetlerini görür ve kendi paylarını ürün bazında seçer. Seçilen ürünlerin tutarı ekranın altındaki **Hesabı böl** alanında görünür.
 
-## Not Included Yet
+<p align="center">
+  <img src="docs/screenshots/masa-hesabi.png" width="360" alt="Masa 1 mobil hesabında ürün adetleri, 310 TL toplam ve hesabı bölme alanı">
+</p>
 
-- Real payment integration
-- Auth
-- Multi-tenant production onboarding
-- POS integration
-- Split payment
-- Waiter call
+### Masa ve menü yönetimi
+
+- [Masalar](http://localhost:3000/tr/admin/tables) ekranında masa ekleyebilir, müşteri bağlantısını kopyalayabilir ve masanın QR kodunu görüntüleyebilirsiniz. Aynı bağlantıyı NFC etiketine de yazabilirsiniz.
+- [Menü](http://localhost:3000/tr/admin/menu) ekranında kategori ve ürün ekleyebilir, ürünleri aktif veya pasif hâle getirebilirsiniz.
+
+Telefondan denemek için telefonun erişebildiği bir adres kullanın. QR kodundaki `localhost` adresi telefonda açıldığında geliştirme bilgisayarını değil, telefonun kendisini gösterir.
+
+## Geliştirme
+
+| Katman | Teknolojiler |
+| --- | --- |
+| Uygulama | Next.js 16 App Router, React 19, TypeScript |
+| Arayüz | Tailwind CSS 4, Lucide, DM Sans, Fraunces |
+| Veri | Prisma ORM 6, SQLite |
+| Dil ve QR kodları | next-intl, qrcode.react |
+
+| Komut | İşlev |
+| --- | --- |
+| `npm run dev` | Geliştirme sunucusunu başlatır. |
+| `npm run lint` | ESLint kontrollerini çalıştırır. |
+| `npx tsc --noEmit` | Dosya üretmeden TypeScript türlerini kontrol eder. |
+| `npm run prisma:migrate` | Geliştirme sırasında şema değişiklikleri için migration oluşturur ve uygular. |
+| `npm run build` | Uygulamayı derler. |
+| `npm start` | Derlenmiş uygulamayı başlatır. |
+
+Veri modelini [Prisma şemasında](prisma/schema.prisma), başlangıç verilerini [demo betiğinde](prisma/seed.mjs) inceleyebilirsiniz. Türkçe ve İngilizce metinler [messages](messages) dizininde ve [arayüz sözlüğünde](src/lib/i18n.ts) bulunur.
+
+Bu sürüm tek bir demo işletmesiyle çalışır. Canlı ödeme, POS bağlantısı ve birden fazla işletme için kayıt akışı henüz yoktur.

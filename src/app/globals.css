@@ -1,24 +1,63 @@
 @import "tailwindcss";
 
-:root {
-  --background: #fafafa;
-  --foreground: #171717;
+@theme {
+  --font-sans: "DM Sans Variable", Arial, sans-serif;
+  --color-neutral-50: #fbf9f2;
+  --color-neutral-100: #f3f5ef;
+  --color-neutral-200: #dce2d9;
+  --color-neutral-300: #b9c8bf;
+  --color-neutral-400: #86988f;
+  --color-neutral-500: #60726a;
+  --color-neutral-600: #50635a;
+  --color-neutral-700: #364f46;
+  --color-neutral-900: #1a493b;
+  --color-neutral-950: #103c31;
+  --radius-md: .7rem;
+  --radius-lg: 1rem;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-button,
-a {
+button, a {
   -webkit-tap-highlight-color: transparent;
+  transition: background-color .16s, color .16s, box-shadow .16s;
+}
+button:enabled { cursor:pointer }
+button.bg-neutral-950:enabled:hover { background:#21745c }
+:focus-visible { outline: 3px solid #da782f; outline-offset: 3px }
+.display { font-family:"Fraunces Variable", Georgia, serif; font-weight:500 }
+.home-action {
+  @apply inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full px-6 text-[.94rem] font-bold max-sm:w-full;
+}
+.still-life {
+  position:relative;
+  width:100%;
+  max-width:610px;
+  margin:auto;
+  aspect-ratio:600/520;
+  container-type:inline-size;
+  background:url(/cafe.svg) center/contain no-repeat;
+}
+.receipt {
+  position:absolute;
+  left:12%;
+  top:32%;
+  width:36%;
+  padding:5% 3.5%;
+  background:#fffef9;
+  transform:rotate(-10deg);
+  font-size:2.35cqw;
+  font-weight:500;
+  box-shadow:0 2cqw 4cqw #45271a30,0 .5cqw 1cqw #45271a15;
+}
+.receipt::after {
+  content:"";
+  position:absolute;
+  inset:100% 0 auto;
+  height:1cqw;
+  background:linear-gradient(135deg,#fffef9 50%,transparent 51%) 0 0/2cqw 2cqw,
+             linear-gradient(225deg,#fffef9 50%,transparent 51%) 0 0/2cqw 2cqw;
+}
+.barcode {
+  margin:1.3em auto 0;
+  height:1.6em;
+  width:80%;
+  background:repeating-linear-gradient(90deg,currentColor 0 .15em,transparent .15em .28em,currentColor .28em .36em,transparent .36em .55em,currentColor .55em .85em,transparent .85em 1em);
 }

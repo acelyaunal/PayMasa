@@ -1,9 +1,29 @@
 {
   "home": {
-    "title": "PayMasa",
-    "subtitle": "QR ve NFC ile masa hesabı görüntüleme, restoran yönetimi ve ileride online ödeme altyapısı için sade SaaS iskeleti.",
-    "adminCta": "Admin paneli",
-    "tableCta": "Örnek masa ekranı"
+    "eyebrow": "Kafe ve restoranlar için",
+    "title": "Masa hesabı,",
+    "accent": "tek dokunuşta.",
+    "subtitle": "Misafirleriniz QR kod veya NFC ile hesabını görsün. Siz de masaları, siparişleri ve ödemeleri tek panelden yönetin.",
+    "adminCta": "Yönetim paneli",
+    "tableCta": "Örnek masayı gör",
+    "table": "Masa 01",
+    "pastry": "Kruvasan",
+    "water": "Su",
+    "total": "Toplam",
+    "features": [
+      {
+        "title": "QR ve NFC",
+        "body": "Kodu okutun veya telefonu etikete yaklaştırın."
+      },
+      {
+        "title": "Hesabı paylaşın",
+        "body": "Herkes kendi siparişlerini seçip payını görebilir."
+      },
+      {
+        "title": "Masa yönetimi",
+        "body": "Boş masaları ve açık hesapları bir bakışta görün."
+      }
+    ]
   },
   "admin": {
     "brand": "PayMasa",

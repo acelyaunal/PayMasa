@@ -25,5 +25,5 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  return <NextIntlClientProvider>{children}</NextIntlClientProvider>;
+  return <NextIntlClientProvider locale={locale}>{children}</NextIntlClientProvider>;
 }
